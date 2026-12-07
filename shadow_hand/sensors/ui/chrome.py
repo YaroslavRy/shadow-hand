@@ -175,9 +175,14 @@ class Painter:
                        tracking=0.08, anchor_right=True)
         return (x + 14, y + 34, w - 28, h - 46)
 
-    def to_bgr(self) -> np.ndarray:
-        """Downsample to logical size and return a BGR uint8 array for OpenCV."""
+    def to_bgr(self, scale: int = 1) -> np.ndarray:
+        """Return a BGR uint8 array for OpenCV at `scale` x the logical size.
+
+        scale=1 downsamples (supersampled anti-aliasing for standard displays);
+        scale=SUPERSAMPLE returns the canvas as drawn, for Retina displays.
+        """
+        factor = SUPERSAMPLE // max(1, min(scale, SUPERSAMPLE))
         # An integer box reduction is the right filter for supersampling, and
         # several times faster than a general resize.
-        small = self.image.reduce(SUPERSAMPLE)
-        return np.ascontiguousarray(np.asarray(small)[:, :, ::-1])
+        img = self.image.reduce(factor) if factor > 1 else self.image
+        return np.ascontiguousarray(np.asarray(img)[:, :, ::-1])

@@ -289,13 +289,16 @@ def render_native_diagnostics(
     active_sensors: int,
     width: int = DEFAULT_DIAGNOSTICS_LAYOUT.width,
     height: int = DEFAULT_DIAGNOSTICS_LAYOUT.height,
+    scale: int = 1,
 ) -> np.ndarray:
+    """Render the panel; `scale=2` returns a 2x image for Retina displays."""
     return _get_renderer(width, height).render(
         state,
         history,
         actuator_rows=actuator_rows,
         peak_sensor=peak_sensor,
         active_sensors=active_sensors,
+        scale=scale,
     )
 
 
@@ -316,6 +319,7 @@ class NativeDiagnosticsRenderer:
         actuator_rows: list[tuple[str, float]],
         peak_sensor: tuple[str, float],
         active_sensors: int,
+        scale: int = 1,
     ) -> np.ndarray:
         L, pal = self.layout, self.palette
         p = Painter(L.width, L.height, pal.page)
@@ -360,7 +364,7 @@ class NativeDiagnosticsRenderer:
                           note=f"full bar = {L.channel_full_scale:.2f}")
         draw_channels(p, content, state, pal, full_scale=L.channel_full_scale,
                       peak_sensor=peak_sensor, actuator_rows=actuator_rows)
-        return p.to_bgr()
+        return p.to_bgr(scale)
 
 
 @lru_cache(maxsize=4)

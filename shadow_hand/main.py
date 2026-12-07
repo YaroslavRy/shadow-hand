@@ -33,6 +33,7 @@ from .sensors import (
     read_named_sensordata,
     render_native_diagnostics,
 )
+from .sensors.ui import DEFAULT_DIAGNOSTICS_LAYOUT, display_scale
 from .settings import (
     ACTUATOR_MAP,
     DATA_DIR,
@@ -116,7 +117,14 @@ def sensor_panel_process(q):
     )
 
     window = "Shadow Hand Diagnostics"
-    cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
+    scale = display_scale()
+    layout = DEFAULT_DIAGNOSTICS_LAYOUT
+    if scale > 1:
+        # Retina: show the 2x image in a window sized in points, so each image
+        # pixel lands on one physical pixel instead of being upscaled.
+        cv2.namedWindow(window, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+    else:
+        cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     # Start on the real panel in its empty state rather than a text placeholder.
     placeholder = render_native_diagnostics(
         build_dashboard_state({}, max_region_value=0.35),
@@ -124,8 +132,14 @@ def sensor_panel_process(q):
         actuator_rows=[],
         peak_sensor=("none", 0.0),
         active_sensors=0,
+        scale=scale,
     )
     cv2.imshow(window, placeholder)
+    if scale > 1:
+        # The Cocoa backend sizes the window to the first image it shows (one
+        # image pixel per point), so size it in points only after that.
+        cv2.waitKey(1)
+        cv2.resizeWindow(window, layout.width, layout.height)
     # Both cv2 windows otherwise open at the same default spot, and the MuJoCo
     # viewer opens on top of them: place the panel beside the camera preview
     # and keep it above the viewer.
@@ -135,7 +149,7 @@ def sensor_panel_process(q):
     except cv2.error:
         sub_log.debug("WND_PROP_TOPMOST not supported by this OpenCV backend")
     cv2.waitKey(1)
-    sub_log.info("sensor diagnostics window opened at %s", PANEL_WINDOW_POS)
+    sub_log.info("sensor diagnostics window opened at %s (%dx)", PANEL_WINDOW_POS, scale)
 
     try:
         while True:
@@ -155,7 +169,7 @@ def sensor_panel_process(q):
                         return
                     payload = newer
                 state, history, extras = payload
-                cv2.imshow(window, render_native_diagnostics(state, history, **extras))
+                cv2.imshow(window, render_native_diagnostics(state, history, scale=scale, **extras))
             except python_queue.Empty:
                 cv2.waitKey(1)
             except Exception:
