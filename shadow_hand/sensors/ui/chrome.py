@@ -1,70 +1,183 @@
-"""Shared chrome helpers for the native diagnostics UI."""
+"""Drawing primitives for the native diagnostics UI.
+
+Everything is drawn with Pillow at `SUPERSAMPLE`x and downsampled, which gives
+anti-aliased shapes and real typography (Inter / JetBrains Mono / Space
+Grotesk, bundled under ./fonts, OFL-licensed). Callers use logical pixels.
+"""
 
 from __future__ import annotations
 
-import cv2
+from functools import lru_cache
+from pathlib import Path
+
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
-from .layout import DiagnosticsLayout
-from .palette import DiagnosticsPalette
+from .palette import RGB, DiagnosticsPalette
 
-
-def build_base_canvas(
-    layout: DiagnosticsLayout,
-    palette: DiagnosticsPalette,
-    panel_specs: list[tuple[tuple[int, int], tuple[int, int], str]],
-) -> np.ndarray:
-    canvas = np.zeros((layout.height, layout.width, 3), dtype=np.uint8)
-    _draw_background(canvas, palette)
-    for origin, size, title in panel_specs:
-        _draw_panel(canvas, origin, size, title, palette)
-    return canvas
-
-
-def put_text(
-    canvas: np.ndarray,
-    text: str,
-    origin: tuple[int, int],
-    scale: float,
-    color: tuple[int, int, int],
-) -> None:
-    cv2.putText(
-        canvas,
-        text,
-        origin,
-        cv2.FONT_HERSHEY_SIMPLEX,
-        scale,
-        color,
-        1,
-        cv2.LINE_AA,
-    )
+SUPERSAMPLE = 2
+FONT_DIR = Path(__file__).parent / "fonts"
+WEIGHTS = {
+    "Light": 300,
+    "Regular": 400,
+    "Medium": 500,
+    "SemiBold": 600,
+    "Bold": 700,
+}
+FONT_FILES = {
+    "body": "Inter.ttf",
+    "mono": "JetBrainsMono.ttf",
+    "display": "SpaceGrotesk.ttf",
+}
 
 
-def _draw_background(canvas: np.ndarray, palette: DiagnosticsPalette) -> None:
-    h, w = canvas.shape[:2]
-    top = np.array(palette.background_top, dtype=np.float32)
-    bottom = np.array(palette.background_bottom, dtype=np.float32)
-    for y in range(h):
-        t = y / max(1, h - 1)
-        color = (1 - t) * top + t * bottom
-        canvas[y, :, :] = color.astype(np.uint8)
-    for x in range(0, w, 28):
-        canvas[:, x:x + 1] = palette.grid_minor
-    for y in range(0, h, 28):
-        canvas[y:y + 1, :] = palette.grid_major
+@lru_cache(maxsize=64)
+def font(family: str, size: float, weight: str = "Regular") -> ImageFont.FreeTypeFont:
+    """Load a bundled font at a logical size; falls back to Pillow's default."""
+    px = max(1, round(size * SUPERSAMPLE))
+    try:
+        f = ImageFont.truetype(str(FONT_DIR / FONT_FILES[family]), px)
+    except OSError:
+        return ImageFont.load_default(px)
+    try:
+        values = []
+        for axis in f.get_variation_axes():
+            name = axis["name"].decode() if isinstance(axis["name"], bytes) else axis["name"]
+            if name.lower() == "weight":
+                target = WEIGHTS.get(weight, 400)
+            elif name.lower() == "optical size":
+                target = size
+            else:
+                target = axis["default"]
+            values.append(max(axis["minimum"], min(axis["maximum"], target)))
+        f.set_variation_by_axes(values)
+    except (OSError, ValueError):
+        pass
+    return f
 
 
-def _draw_panel(
-    canvas: np.ndarray,
-    top_left: tuple[int, int],
-    size: tuple[int, int],
-    title: str,
-    palette: DiagnosticsPalette,
-) -> None:
-    x, y = top_left
-    w, h = size
-    cv2.rectangle(canvas, (x, y), (x + w, y + h), palette.panel_border, thickness=1)
-    cv2.rectangle(canvas, (x, y), (x + w, y + h), palette.panel_fill, thickness=-1)
-    cv2.rectangle(canvas, (x, y), (x + w, y + 30), palette.panel_header, thickness=-1)
-    cv2.line(canvas, (x + 12, y + 22), (x + 68, y + 22), palette.panel_accent, 1)
-    put_text(canvas, title, (x + 78, y + 22), 0.48, palette.panel_title)
+class Painter:
+    """A Pillow canvas addressed in logical pixels."""
+
+    def __init__(self, width: int, height: int, background: RGB) -> None:
+        self.width = width
+        self.height = height
+        self.image = Image.new("RGB", (width * SUPERSAMPLE, height * SUPERSAMPLE), background)
+        self.draw = ImageDraw.Draw(self.image, "RGBA")
+
+    @staticmethod
+    def _s(v: float) -> int:
+        return round(v * SUPERSAMPLE)
+
+    def _box(self, x: float, y: float, w: float, h: float) -> list[int]:
+        s = self._s
+        x0, y0 = s(x), s(y)
+        return [x0, y0, max(x0, s(x + w) - 1), max(y0, s(y + h) - 1)]
+
+    def rect(
+        self,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        *,
+        fill: RGB | tuple[int, int, int, int] | None = None,
+        outline: RGB | None = None,
+        radius: float = 0,
+        corners: tuple[bool, bool, bool, bool] | None = None,
+        width: float = 1,
+    ) -> None:
+        if w <= 0 or h <= 0:
+            return
+        box = self._box(x, y, w, h)
+        # Pillow needs the radius strictly below half the box when only some
+        # corners are rounded.
+        max_r = (min(box[2] - box[0], box[3] - box[1]) - 1) // 2 - 1
+        self.draw.rounded_rectangle(
+            box,
+            radius=max(0, min(self._s(radius), max_r)),
+            fill=fill,
+            outline=outline,
+            width=max(1, self._s(width)) if outline else 0,
+            corners=corners,
+        )
+
+    def line(self, points: list[tuple[float, float]], color: RGB, width: float = 1) -> None:
+        if len(points) < 2:
+            return
+        self.draw.line(
+            [(self._s(x), self._s(y)) for x, y in points],
+            fill=color,
+            width=max(1, self._s(width)),
+            joint="curve",
+        )
+
+    def polygon(self, points: list[tuple[float, float]], fill: tuple[int, int, int, int]) -> None:
+        self.draw.polygon([(self._s(x), self._s(y)) for x, y in points], fill=fill)
+
+    def circle(self, cx: float, cy: float, r: float, *, fill: RGB, ring: RGB | None = None,
+               ring_width: float = 2) -> None:
+        if ring is not None:
+            rr = r + ring_width
+            self.draw.ellipse(
+                [self._s(cx - rr), self._s(cy - rr), self._s(cx + rr), self._s(cy + rr)], fill=ring
+            )
+        self.draw.ellipse(
+            [self._s(cx - r), self._s(cy - r), self._s(cx + r), self._s(cy + r)], fill=fill
+        )
+
+    def text(
+        self,
+        x: float,
+        y: float,
+        value: str,
+        *,
+        family: str = "body",
+        size: float = 12,
+        weight: str = "Regular",
+        color: RGB,
+        anchor: str = "ls",
+    ) -> None:
+        """Draw text; `anchor` uses Pillow's two-letter codes (ls = left-baseline)."""
+        self.draw.text(
+            (self._s(x), self._s(y)),
+            value,
+            font=font(family, size, weight),
+            fill=color,
+            anchor=anchor,
+        )
+
+    def text_width(self, value: str, *, family: str = "body", size: float = 12,
+                   weight: str = "Regular") -> float:
+        return font(family, size, weight).getlength(value) / SUPERSAMPLE
+
+    def label(self, x: float, y: float, value: str, *, color: RGB, size: float = 9.5,
+              tracking: float = 0.14, anchor_right: bool = False) -> None:
+        """Mono uppercase label with letter-spacing, like the site's `.label`."""
+        value = value.upper()
+        f = font("mono", size, "Medium")
+        advance = [f.getlength(ch) / SUPERSAMPLE + size * tracking for ch in value]
+        total = sum(advance) - (size * tracking if value else 0)
+        cx = x - total if anchor_right else x
+        for ch, adv in zip(value, advance):
+            self.draw.text((self._s(cx), self._s(y)), ch, font=f, fill=color, anchor="ls")
+            cx += adv
+
+    def panel(self, rect: tuple[int, int, int, int], title: str, palette: DiagnosticsPalette,
+              *, note: str = "") -> tuple[int, int, int, int]:
+        """Draw a titled panel; returns the content rect below the title."""
+        x, y, w, h = rect
+        self.rect(x, y, w, h, fill=palette.panel, outline=palette.line, radius=3)
+        self.rect(x + 14, y + 14, 6, 6, fill=palette.accent, radius=1)
+        self.label(x + 26, y + 21, title, color=palette.text_muted)
+        if note:
+            self.label(x + w - 14, y + 21, note, color=palette.text_label, size=8.5,
+                       tracking=0.08, anchor_right=True)
+        return (x + 14, y + 34, w - 28, h - 46)
+
+    def to_bgr(self) -> np.ndarray:
+        """Downsample to logical size and return a BGR uint8 array for OpenCV."""
+        # An integer box reduction is the right filter for supersampling, and
+        # several times faster than a general resize.
+        small = self.image.reduce(SUPERSAMPLE)
+        return np.ascontiguousarray(np.asarray(small)[:, :, ::-1])

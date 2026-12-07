@@ -8,6 +8,7 @@ Run with:
 
 import argparse
 import collections
+import copy
 import csv
 import logging
 import multiprocessing as mproc
@@ -26,7 +27,6 @@ from .logging_setup import configure_logging
 from .mano_pipeline import SynergyProjector
 from .model import extract_shadow_hand_targets
 from .sensors import (
-    DEFAULT_DIAGNOSTICS_LAYOUT,
     SignalHistory,
     build_dashboard_state,
     build_snapshot,
@@ -110,19 +110,13 @@ def sensor_panel_process(q):
 
     window = "Shadow Hand Diagnostics"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
-    placeholder = np.zeros(
-        (DEFAULT_DIAGNOSTICS_LAYOUT.height, DEFAULT_DIAGNOSTICS_LAYOUT.width, 3),
-        dtype=np.uint8,
-    )
-    cv2.putText(
-        placeholder,
-        "Waiting for sensor/joint diagnostics...",
-        (250, 380),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.9,
-        (120, 220, 255),
-        2,
-        cv2.LINE_AA,
+    # Start on the real panel in its empty state rather than a text placeholder.
+    placeholder = render_native_diagnostics(
+        build_dashboard_state({}, max_region_value=0.35),
+        SignalHistory(maxlen=120),
+        actuator_rows=[],
+        peak_sensor=("none", 0.0),
+        active_sensors=0,
     )
     cv2.imshow(window, placeholder)
     cv2.waitKey(1)
@@ -131,11 +125,22 @@ def sensor_panel_process(q):
     try:
         while True:
             try:
-                frame = q.get(timeout=0.05)
-                if frame is None:
+                payload = q.get(timeout=0.05)
+                if payload is None:
                     sub_log.info("shutdown sentinel received")
                     break
-                cv2.imshow(window, frame)
+                # Drain to the newest snapshot so a slow render never lags behind.
+                while True:
+                    try:
+                        newer = q.get_nowait()
+                    except python_queue.Empty:
+                        break
+                    if newer is None:
+                        sub_log.info("shutdown sentinel received")
+                        return
+                    payload = newer
+                state, history, extras = payload
+                cv2.imshow(window, render_native_diagnostics(state, history, **extras))
             except python_queue.Empty:
                 cv2.waitKey(1)
             except Exception:
@@ -396,15 +401,19 @@ def main():
                     sensor_history.append(sensor_state.total_contact)
                     if sensor_queue is not None:
                         actuator_rows = sorted(last_smoothed_targets.items())
-                        panel = render_native_diagnostics(
+                        # Send data, not pixels: the panel is rendered in the
+                        # diagnostics subprocess, off the control loop.
+                        payload = (
                             sensor_state,
-                            sensor_history,
-                            actuator_rows=actuator_rows,
-                            peak_sensor=(peak_name, peak_value),
-                            active_sensors=len(active),
+                            copy.deepcopy(sensor_history),
+                            {
+                                "actuator_rows": actuator_rows,
+                                "peak_sensor": (peak_name, peak_value),
+                                "active_sensors": len(active),
+                            },
                         )
                         try:
-                            sensor_queue.put_nowait(panel)
+                            sensor_queue.put_nowait(payload)
                         except python_queue.Full:
                             pass
                     stage_ns["hud"] += perf() - t0
