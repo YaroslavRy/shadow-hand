@@ -31,7 +31,7 @@ single swap.
 - `logging_setup.py` rotating file logging at `logs/run.log`.
 
 ## Archived / aux
-- `pybullet_hand/`   legacy PyBullet+URDF path (kept for reference).
+- `legacy/pybullet_hand/`   legacy PyBullet+URDF path (kept for reference).
 - `experiments/`     notebooks, scratch (rnn, diffusion, drawing).
 - `assets/mujoco_menagerie/shadow_hand/` Menagerie XML model + `my_scene.xml`
                      (still has `ctl_curl_scale`, `ctl_spread_scale`,

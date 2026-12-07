@@ -212,6 +212,7 @@ space_assets/      Space-specific MuJoCo assets
 assets/            screenshots and bundled Menagerie assets
 docs/              experiment notes, architecture, WASM notes, plans
 tests/             behavior checks for sensors, runtime, and UI slices
+legacy/            archived PyBullet prototype (not maintained)
 ```
 
 ## Why this matters
