@@ -1,8 +1,8 @@
 """Sensor utilities for Shadow Hand tactile/contact experiments."""
 
 from .aggregations import (
-    aggregate_regions,
     aggregate_fingers,
+    aggregate_regions,
     normalize_regions,
 )
 from .dashboard import (

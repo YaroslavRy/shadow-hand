@@ -3,6 +3,7 @@ name = "shadowhand"
 version = "0.1.0"
 description = "MediaPipe-driven Shadow Hand teleoperation in MuJoCo."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "mediapipe>=0.10.21,<0.10.22",
@@ -15,3 +16,26 @@ dependencies = [
     "jaxlib<0.5",
     "gradio>=6.25.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["public", "space_assets", "node_modules", "docs/architecture"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff.lint.per-file-ignores]
+# Status/debug values kept for a future HUD; currently written but not read.
+"shadow_hand/main.py" = ["F841"]
+"pybullet_hand/hand_model.py" = ["F841"]

@@ -4,7 +4,6 @@ import logging.handlers
 
 from .settings import LOGS_DIR, RUN_LOG
 
-
 _FMT = "%(asctime)s.%(msecs)03d [%(levelname)-7s] %(name)s: %(message)s"
 _DATEFMT = "%H:%M:%S"
 

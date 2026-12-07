@@ -4,7 +4,6 @@ import numpy as np
 from .settings import ACTUATOR_MAP, FINGER_LANDMARKS
 from .tracking import safe_normalize
 
-
 # Group each signal into a calibration bucket. The slider widgets in
 # my_scene.xml multiply the gains in each bucket at runtime.
 SIGNAL_GROUPS = {

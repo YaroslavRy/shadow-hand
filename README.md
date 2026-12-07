@@ -9,6 +9,13 @@ suggested_hardware: cpu-basic
 
 # Shadow Hand Teleoperation
 
+[![CI](https://github.com/YaroslavRy/shadow-hand/actions/workflows/ci.yml/badge.svg)](https://github.com/YaroslavRy/shadow-hand/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
+[![MuJoCo](https://img.shields.io/badge/sim-MuJoCo-orange)](https://mujoco.org)
+[![MediaPipe](https://img.shields.io/badge/vision-MediaPipe-0097A7)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
+[![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg)](https://huggingface.co/spaces/ErickCrick/ShadowHandTeleop)
+
 ![Shadow Hand teleoperation workbench](assets/screen3.png)
 
 ## Abstract
@@ -229,3 +236,9 @@ That makes it relevant not only as a demo, but as infrastructure for future work
 - DeepMind, [MuJoCo Menagerie: Shadow Hand](https://github.com/google-deepmind/mujoco_menagerie/tree/main/shadow_hand)
 - Google, [MediaPipe Hands](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
 - Santello, Flanders & Soechting (1998), *Postural Hand Synergies for Tool Use*
+
+## License
+
+Code is released under the [MIT License](LICENSE). The Shadow Hand model files in
+`space_assets/shadow_hand/` and `public/mujoco/shadow_hand/` come from MuJoCo Menagerie
+and stay under their own Apache-2.0 license.
