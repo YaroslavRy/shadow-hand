@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 # ----- Paths (resolved at import time, relative to project root) -----
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = PROJECT_ROOT / "assets"

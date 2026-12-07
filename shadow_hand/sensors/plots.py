@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from .dashboard import DashboardState, FINGER_ORDER, REGION_ORDER, render_finger_rows_text
+from .dashboard import FINGER_ORDER, REGION_ORDER, DashboardState, render_finger_rows_text
 from .ui import (
     DEFAULT_DIAGNOSTICS_LAYOUT,
     DEFAULT_PALETTE,

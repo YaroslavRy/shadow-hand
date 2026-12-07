@@ -2,6 +2,7 @@ import unittest
 
 from shadow_hand.sensors.dashboard import build_dashboard_state, render_finger_rows_text
 from shadow_hand.sensors.ui import DEFAULT_DIAGNOSTICS_LAYOUT
+
 try:
     from shadow_hand.sensors.plots import (
         SignalHistory,

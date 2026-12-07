@@ -24,7 +24,7 @@ from mujoco import viewer
 from . import tracking
 from .logging_setup import configure_logging
 from .mano_pipeline import SynergyProjector
-from .model import compute_signals, extract_shadow_hand_targets
+from .model import extract_shadow_hand_targets
 from .sensors import (
     DEFAULT_DIAGNOSTICS_LAYOUT,
     SignalHistory,

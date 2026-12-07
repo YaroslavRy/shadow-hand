@@ -1,6 +1,7 @@
-import numpy as np
 import cv2
 import mediapipe as mp
+import numpy as np
+
 from .settings import FINGER_LANDMARKS
 
 FINGER_NAMES = list(FINGER_LANDMARKS.keys())

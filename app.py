@@ -5,10 +5,10 @@ Designed for Hugging Face Spaces, serving both execution paths:
   /browser  the static MuJoCo-WASM build, which runs entirely in the client
 """
 
+import json
 import logging
 import threading
 import time
-import json
 
 import cv2
 import gradio as gr
