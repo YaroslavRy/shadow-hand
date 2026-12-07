@@ -45,6 +45,12 @@ from .settings import (
 log = logging.getLogger("shadow_hand.main")
 
 
+# Screen positions (x, y) for the two OpenCV windows: camera preview at the
+# top left, diagnostics panel to its right.
+PREVIEW_WINDOW_POS = (0, 40)
+PANEL_WINDOW_POS = (660, 40)
+
+
 def smooth_targets(new_targets, prev_targets, factor):
     smoothed = {}
     for k, v in new_targets.items():
@@ -64,6 +70,7 @@ def cv2_viewer_process(q):
 
     window = "MediaPipe Neural Input"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
+    cv2.moveWindow(window, PREVIEW_WINDOW_POS[0], PREVIEW_WINDOW_POS[1])
 
     # Show a placeholder so the window is visible immediately on macOS,
     # even before the first real frame arrives.
@@ -119,8 +126,16 @@ def sensor_panel_process(q):
         active_sensors=0,
     )
     cv2.imshow(window, placeholder)
+    # Both cv2 windows otherwise open at the same default spot, and the MuJoCo
+    # viewer opens on top of them: place the panel beside the camera preview
+    # and keep it above the viewer.
+    cv2.moveWindow(window, PANEL_WINDOW_POS[0], PANEL_WINDOW_POS[1])
+    try:
+        cv2.setWindowProperty(window, cv2.WND_PROP_TOPMOST, 1)
+    except cv2.error:
+        sub_log.debug("WND_PROP_TOPMOST not supported by this OpenCV backend")
     cv2.waitKey(1)
-    sub_log.info("sensor diagnostics window opened")
+    sub_log.info("sensor diagnostics window opened at %s", PANEL_WINDOW_POS)
 
     try:
         while True:
