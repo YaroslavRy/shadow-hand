@@ -6,7 +6,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = PROJECT_ROOT / "assets"
 DATA_DIR = PROJECT_ROOT / "data"
 LOGS_DIR = PROJECT_ROOT / "logs"
-SCENE_PATH = ASSETS_DIR / "mujoco_menagerie" / "shadow_hand" / "my_scene.xml"
+# Vendored hand with tactile sites; the full Menagerie checkout is not required.
+SCENE_PATH = PROJECT_ROOT / "space_assets" / "shadow_hand" / "my_scene.xml"
 HAND_LOG_CSV = DATA_DIR / "hand_log.csv"
 RUN_LOG = LOGS_DIR / "run.log"
 
@@ -25,7 +26,7 @@ FINGER_LANDMARKS = {
 FPS = 30.0
 
 # Frame-to-frame smoothing for actuator targets. 0 = no smoothing, 1 = frozen.
-SMOOTHING_FACTOR = 0.15
+SMOOTHING_FACTOR = 0.1
 
 
 # ------------------------------------------------------------------
