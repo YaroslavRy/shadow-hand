@@ -1,0 +1,44 @@
+name: Deploy to HF Space
+
+# Mirrors main to https://huggingface.co/spaces/ErickCrick/ShadowHandTeleop
+# after CI passes. The Space builds the Dockerfile, which serves the browser
+# (MuJoCo-WASM) app at / and the Gradio server-rendered app at /server.
+#
+# Needs a repository secret HF_TOKEN: a Hugging Face token with write
+# access to the Space.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: hf-space-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # For workflow_run, deploy exactly the commit CI tested.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Upload to Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          # Remove Space files that no longer exist here, only inside the
+          # folders this repo owns (keeps the Space's .gitattributes etc.).
+          uvx --from huggingface_hub hf upload ErickCrick/ShadowHandTeleop . . \
+            --repo-type space \
+            --exclude ".git/*" --exclude ".github/*" --exclude "legacy/*" \
+            --exclude "tests/*" --exclude "logs/*" --exclude "data/*" \
+            --exclude ".venv/*" --exclude "node_modules/*" --exclude "dist/*" \
+            --delete "shadow_hand/*" --delete "web/*" --delete "public/*" \
+            --delete "space_assets/*" --delete "docs/*" --delete "assets/*" \
+            --commit-message "Deploy $(git rev-parse --short HEAD) from GitHub"
