@@ -1638,6 +1638,7 @@ dependencies = [
     { name = "mujoco" },
     { name = "numpy" },
     { name = "opencv-python" },
+    { name = "pillow" },
 ]
 
 [package.dev-dependencies]
@@ -1655,6 +1656,7 @@ requires-dist = [
     { name = "mujoco", specifier = ">=3.2" },
     { name = "numpy", specifier = ">=1.26,<2" },
     { name = "opencv-python", specifier = ">=4.10" },
+    { name = "pillow", specifier = ">=10.1" },
 ]
 
 [package.metadata.requires-dev]

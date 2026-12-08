@@ -8,6 +8,7 @@ Run with:
 
 import argparse
 import collections
+import copy
 import csv
 import logging
 import multiprocessing as mproc
@@ -27,13 +28,13 @@ from .logging_setup import configure_logging
 from .mano_pipeline import SynergyProjector
 from .model import compute_signals, extract_shadow_hand_targets
 from .sensors import (
-    DEFAULT_DIAGNOSTICS_LAYOUT,
     SignalHistory,
     build_dashboard_state,
     build_snapshot,
     read_named_sensordata,
     render_native_diagnostics,
 )
+from .sensors.ui import DEFAULT_DIAGNOSTICS_LAYOUT, display_scale
 from .settings import (
     ACTUATOR_MAP,
     DATA_DIR,
@@ -44,6 +45,12 @@ from .settings import (
 )
 
 log = logging.getLogger("shadow_hand.main")
+
+
+# Screen positions (x, y) for the two OpenCV windows: camera preview at the
+# top left, diagnostics panel to its right.
+PREVIEW_WINDOW_POS = (0, 40)
+PANEL_WINDOW_POS = (660, 40)
 
 
 def smooth_targets(new_targets, prev_targets, factor):
@@ -65,6 +72,7 @@ def cv2_viewer_process(q):
 
     window = "MediaPipe Neural Input"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
+    cv2.moveWindow(window, PREVIEW_WINDOW_POS[0], PREVIEW_WINDOW_POS[1])
 
     # Show a placeholder so the window is visible immediately on macOS,
     # even before the first real frame arrives.
@@ -110,33 +118,59 @@ def sensor_panel_process(q):
     )
 
     window = "Shadow Hand Diagnostics"
-    cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
-    placeholder = np.zeros(
-        (DEFAULT_DIAGNOSTICS_LAYOUT.height, DEFAULT_DIAGNOSTICS_LAYOUT.width, 3),
-        dtype=np.uint8,
-    )
-    cv2.putText(
-        placeholder,
-        "Waiting for sensor/joint diagnostics...",
-        (250, 380),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.9,
-        (120, 220, 255),
-        2,
-        cv2.LINE_AA,
+    scale = display_scale()
+    layout = DEFAULT_DIAGNOSTICS_LAYOUT
+    if scale > 1:
+        # Retina: show the 2x image in a window sized in points, so each image
+        # pixel lands on one physical pixel instead of being upscaled.
+        cv2.namedWindow(window, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+    else:
+        cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
+    # Start on the real panel in its empty state rather than a text placeholder.
+    placeholder = render_native_diagnostics(
+        build_dashboard_state({}, max_region_value=0.35),
+        SignalHistory(maxlen=120),
+        actuator_rows=[],
+        peak_sensor=("none", 0.0),
+        active_sensors=0,
+        scale=scale,
     )
     cv2.imshow(window, placeholder)
+    if scale > 1:
+        # The Cocoa backend sizes the window to the first image it shows (one
+        # image pixel per point), so size it in points only after that.
+        cv2.waitKey(1)
+        cv2.resizeWindow(window, layout.width, layout.height)
+    # Both cv2 windows otherwise open at the same default spot, and the MuJoCo
+    # viewer opens on top of them: place the panel beside the camera preview
+    # and keep it above the viewer.
+    cv2.moveWindow(window, PANEL_WINDOW_POS[0], PANEL_WINDOW_POS[1])
+    try:
+        cv2.setWindowProperty(window, cv2.WND_PROP_TOPMOST, 1)
+    except cv2.error:
+        sub_log.debug("WND_PROP_TOPMOST not supported by this OpenCV backend")
     cv2.waitKey(1)
-    sub_log.info("sensor diagnostics window opened")
+    sub_log.info("sensor diagnostics window opened at %s (%dx)", PANEL_WINDOW_POS, scale)
 
     try:
         while True:
             try:
-                frame = q.get(timeout=0.05)
-                if frame is None:
+                payload = q.get(timeout=0.05)
+                if payload is None:
                     sub_log.info("shutdown sentinel received")
                     break
-                cv2.imshow(window, frame)
+                # Drain to the newest snapshot so a slow render never lags behind.
+                while True:
+                    try:
+                        newer = q.get_nowait()
+                    except python_queue.Empty:
+                        break
+                    if newer is None:
+                        sub_log.info("shutdown sentinel received")
+                        return
+                    payload = newer
+                state, history, extras = payload
+                cv2.imshow(window, render_native_diagnostics(state, history, scale=scale, **extras))
             except python_queue.Empty:
                 cv2.waitKey(1)
             except Exception:
@@ -412,15 +446,19 @@ def main():
                     sensor_history.append(sensor_state.total_contact)
                     if sensor_queue is not None:
                         actuator_rows = sorted(last_smoothed_targets.items())
-                        panel = render_native_diagnostics(
+                        # Send data, not pixels: the panel is rendered in the
+                        # diagnostics subprocess, off the control loop.
+                        payload = (
                             sensor_state,
-                            sensor_history,
-                            actuator_rows=actuator_rows,
-                            peak_sensor=(peak_name, peak_value),
-                            active_sensors=len(active),
+                            copy.deepcopy(sensor_history),
+                            {
+                                "actuator_rows": actuator_rows,
+                                "peak_sensor": (peak_name, peak_value),
+                                "active_sensors": len(active),
+                            },
                         )
                         try:
-                            sensor_queue.put_nowait(panel)
+                            sensor_queue.put_nowait(payload)
                         except python_queue.Full:
                             pass
                     stage_ns["hud"] += perf() - t0
