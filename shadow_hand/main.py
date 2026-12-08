@@ -22,9 +22,10 @@ import numpy as np
 from mujoco import viewer
 
 from . import tracking
+from .calibration import ProportionalCalibrator, shadow_hand
 from .logging_setup import configure_logging
 from .mano_pipeline import SynergyProjector
-from .model import extract_shadow_hand_targets
+from .model import compute_signals, extract_shadow_hand_targets
 from .sensors import (
     DEFAULT_DIAGNOSTICS_LAYOUT,
     SignalHistory,
@@ -201,6 +202,11 @@ def parse_args():
         action="store_true",
         help="Do not open the separate native sensor/joint diagnostics window",
     )
+    p.add_argument(
+        "--self-calibrate",
+        action="store_true",
+        help="Tune retargeting online from the human-vs-robot pose loss (experimental)",
+    )
     return p.parse_args()
 
 
@@ -281,6 +287,16 @@ def main():
     # Synergy projector (Santello 5-DOF prior). Off by default; the
     # `ctl_synergy_blend` slider mixes raw mapping (0) with projected (1).
     synergy = SynergyProjector(k=5, blend=0.0)
+
+    # Self-calibration (opt-in): compare the human pose with the robot's pose
+    # each frame and tune the retargeting signals. See docs/SELF_CALIBRATION.md.
+    calibrator = None
+    robot_hand = None
+    if args.self_calibrate:
+        robot_hand = shadow_hand(model)
+        calibrator = ProportionalCalibrator()
+        log.info("self-calibration on: %s, %s", robot_hand.name, type(calibrator).__name__)
+    last_calib_step = None
 
     # CSV recording
     csv_file = None
@@ -430,7 +446,18 @@ def main():
                 if keypoints is not None:
                     # ---- Mapping ----
                     t0 = perf()
-                    raw_targets = extract_shadow_hand_targets(keypoints, scales=scales)
+                    if calibrator is not None:
+                        # The robot pose read here is the result of the
+                        # previous targets: the loss lags one frame plus
+                        # smoothing, which the small learning rates absorb.
+                        last_calib_step = calibrator.step(
+                            keypoints, robot_hand.keypoints(data), compute_signals(keypoints)
+                        )
+                    raw_targets = extract_shadow_hand_targets(
+                        keypoints,
+                        scales=scales,
+                        calibration=calibrator.params if calibrator is not None else None,
+                    )
                     # Optional Santello-style synergy regularization.
                     # blend=0 -> bypass (raw mapping), blend=1 -> full project.
                     if live_synergy_blend > 1e-3:
@@ -526,6 +553,18 @@ def main():
                         elapsed,
                         breakdown,
                     )
+                    if last_calib_step is not None:
+                        worst = max(
+                            last_calib_step.errors.items(), key=lambda kv: abs(kv[1])
+                        )
+                        log.info(
+                            "self-calib: loss=%.4f ema=%.4f worst=%s %+.3f steps=%d",
+                            last_calib_step.loss,
+                            last_calib_step.loss_ema,
+                            worst[0],
+                            worst[1],
+                            calibrator.steps,
+                        )
                     last_perf_report = time.time()
                     frames_since_report = 0
                     fresh_frames_since_report = 0

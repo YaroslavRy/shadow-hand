@@ -115,11 +115,18 @@ def compute_signals(keypoints):
     }
 
 
-def extract_shadow_hand_targets(keypoints, scales=None):
+def extract_shadow_hand_targets(keypoints, scales=None, calibration=None):
+    """Retarget keypoints to actuator targets.
+
+    `calibration` (a CalibrationParams) corrects each signal as
+    gain * signal + bias before the actuator map, see shadow_hand/calibration.
+    """
     if keypoints is None:
         return {}
     scales = scales or {}
     signals = compute_signals(keypoints)
+    if calibration is not None:
+        signals = calibration.apply(signals)
     targets = {}
     for actuator, cfg in ACTUATOR_MAP.items():
         group = SIGNAL_GROUPS.get(cfg["signal"])
