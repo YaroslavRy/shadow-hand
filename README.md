@@ -164,7 +164,7 @@ This is still an experimental first step. The tactile system is intended as a ba
 - [x] Per-frame landmark / actuator CSV logging
 - [x] Browser-side MuJoCo-WASM renderer
 - [x] Tactile/contact sensors in the native path
-- [ ] Self-calibration layer
+- [~] Self-calibration layer (first loop, [docs](docs/SELF_CALIBRATION.md))
 - [ ] Sensor fusion layer
 - [ ] Action-model interface
 - [ ] RL training loop
@@ -183,7 +183,15 @@ Useful variants:
 ```bash
 uv run mjpython -m shadow_hand.main --no-cv2
 uv run mjpython -m shadow_hand.main --no-sensor-panel
+uv run mjpython -m shadow_hand.main --no-ball          # start without the tactile ball (B toggles it)
+uv run mjpython -m shadow_hand.main --self-calibrate   # experimental: calibration panel, ball off
 ```
+
+Only your **right** hand drives the robot (it is a right Shadow Hand); a left
+hand in view is shown greyed out and ignored.
+
+Self-calibration (the robot tunes its own retargeting from the pose error) is
+described, with diagrams and results, in [docs/SELF_CALIBRATION.md](docs/SELF_CALIBRATION.md).
 
 The native app is the main research path.
 
