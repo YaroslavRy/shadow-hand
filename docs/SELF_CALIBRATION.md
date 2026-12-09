@@ -58,8 +58,9 @@ The highlighted boxes are `shadow_hand/calibration/`.
 uv run mjpython -m shadow_hand.main --self-calibrate
 uv run mjpython -m shadow_hand.main --self-calibrate proportional
 
-# start with the tactile ball off (it can also be toggled live, see keys)
-uv run mjpython -m shadow_hand.main --self-calibrate --no-ball
+# the tactile ball and its thread start off while calibrating (contact reads
+# as pose error); B toggles them live, --ball keeps them on from the start
+uv run mjpython -m shadow_hand.main --self-calibrate --ball
 
 # offline: replay a recorded data/hand_log.csv through the loop, vs. baseline
 uv run python -m shadow_hand.calibration.replay --epochs 8 --controller proportional spring

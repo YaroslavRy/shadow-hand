@@ -259,6 +259,11 @@ def parse_args():
         action="store_true",
         help="Start with the tactile ball off (toggle live with B in the preview window)",
     )
+    p.add_argument(
+        "--ball",
+        action="store_true",
+        help="Keep the tactile ball on even with --self-calibrate",
+    )
     return p.parse_args()
 
 
@@ -370,7 +375,9 @@ def main():
     last_calib_step = None
 
     props = Props(model)
-    props.set_enabled(not args.no_ball)
+    # Calibration compares poses; contact with the ball (and its thread) would
+    # read as pose error, so --self-calibrate starts with them off.
+    props.set_enabled(not args.no_ball and (args.ball or not args.self_calibrate))
     log.info("tactile ball %s (B toggles)", "on" if props.enabled else "off")
 
     # CSV recording

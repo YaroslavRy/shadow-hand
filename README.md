@@ -184,7 +184,7 @@ Useful variants:
 uv run mjpython -m shadow_hand.main --no-cv2
 uv run mjpython -m shadow_hand.main --no-sensor-panel
 uv run mjpython -m shadow_hand.main --no-ball          # start without the tactile ball (B toggles it)
-uv run mjpython -m shadow_hand.main --self-calibrate   # experimental, opens the calibration panel
+uv run mjpython -m shadow_hand.main --self-calibrate   # experimental: calibration panel, ball off
 ```
 
 Only your **right** hand drives the robot (it is a right Shadow Hand); a left
