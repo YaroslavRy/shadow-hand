@@ -21,6 +21,21 @@ mp_hands = mp.solutions.hands
 hands = None
 cap = None
 
+# The robot is a right Shadow Hand and the retargeting assumes a right hand
+# (signed spreads, wrist tilt, the calibration overlay), so only the right
+# hand drives it. MediaPipe labels handedness assuming a mirrored (selfie)
+# image, and the frame is mirrored before inference, so "Right" is the user's
+# real right hand.
+CONTROL_HAND = "Right"
+
+
+def select_hand(labels: list[str | None], want: str = CONTROL_HAND) -> int | None:
+    """Index of the first detected hand labelled `want`, or None."""
+    for i, label in enumerate(labels):
+        if label == want:
+            return i
+    return None
+
 
 def init_camera(camera_index: int = 0, width: int = 640, height: int = 480) -> None:
     """Open the webcam and create a MediaPipe Hands detector. Idempotent."""
@@ -30,7 +45,8 @@ def init_camera(camera_index: int = 0, width: int = 640, height: int = 480) -> N
     log.info("opening camera index=%d (%dx%d)", camera_index, width, height)
     hands = mp_hands.Hands(
         static_image_mode=False,
-        max_num_hands=1,
+        # Two, so the right hand is found even when both are in view.
+        max_num_hands=2,
         min_detection_confidence=0.7,
     )
     cap = cv2.VideoCapture(camera_index)
@@ -38,6 +54,11 @@ def init_camera(camera_index: int = 0, width: int = 640, height: int = 480) -> N
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
     if not cap.isOpened():
         raise RuntimeError(f"failed to open camera index {camera_index}")
+    log.info(
+        "camera delivers %dx%d",
+        int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
+        int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+    )
 
 
 def release() -> None:
@@ -66,8 +87,10 @@ class FrameTracker:
     Each result is `(frame_with_skeleton, keypoints, handedness)`:
       - frame:      BGR numpy array, already mirrored, with skeleton drawn
                     when a hand was detected. Send straight to a preview window.
-      - keypoints:  (21, 3) numpy array of normalized xyz landmarks, or None.
-      - handedness: "Left" / "Right" string, or None.
+      - keypoints:  (21, 3) normalized xyz landmarks of the *right* hand,
+                    or None when no right hand is in view.
+      - handedness: label of the hand used ("Right"), else the label of a
+                    hand that was seen but ignored ("Left"), else None.
     """
 
     def __init__(self) -> None:
@@ -117,16 +140,32 @@ class FrameTracker:
             keypoints = None
             handedness = None
             if results.multi_hand_landmarks:
-                lm = results.multi_hand_landmarks[0]
-                keypoints = np.array([[p.x, p.y, p.z] for p in lm.landmark])
-                if results.multi_handedness:
-                    handedness = results.multi_handedness[0].classification[0].label
-                for hand_landmarks in results.multi_hand_landmarks:
-                    mp.solutions.drawing_utils.draw_landmarks(
-                        frame, hand_landmarks, mp_hands.HAND_CONNECTIONS
-                    )
-                status_text = f"Hand detected ({handedness or 'unknown'})"
-                status_color = (80, 255, 120)
+                labels = [
+                    h.classification[0].label for h in (results.multi_handedness or [])
+                ]
+                chosen = select_hand(labels)
+                for i, hand_landmarks in enumerate(results.multi_hand_landmarks):
+                    if i == chosen:
+                        mp.solutions.drawing_utils.draw_landmarks(
+                            frame, hand_landmarks, mp_hands.HAND_CONNECTIONS
+                        )
+                    else:  # ignored hands in a muted style
+                        muted = mp.solutions.drawing_utils.DrawingSpec(
+                            color=(110, 110, 110), thickness=1, circle_radius=1
+                        )
+                        mp.solutions.drawing_utils.draw_landmarks(
+                            frame, hand_landmarks, mp_hands.HAND_CONNECTIONS, muted, muted
+                        )
+                if chosen is not None:
+                    lm = results.multi_hand_landmarks[chosen]
+                    keypoints = np.array([[p.x, p.y, p.z] for p in lm.landmark])
+                    handedness = CONTROL_HAND
+                    status_text = f"{CONTROL_HAND} hand detected"
+                    status_color = (80, 255, 120)
+                else:
+                    handedness = labels[0] if labels else None
+                    status_text = f"{handedness or 'Unknown'} hand ignored - show your right hand"
+                    status_color = (60, 170, 255)
             else:
                 status_text = "No hand detected"
                 status_color = (90, 190, 255)

@@ -53,6 +53,17 @@ def _angle(u: np.ndarray, v: np.ndarray) -> float:
     return float(np.arccos(np.clip(np.dot(_unit(u), _unit(v)), -1.0, 1.0)))
 
 
+def mediapipe_to_pixels(kp: np.ndarray, image_size: tuple[int, int] = (640, 480)) -> np.ndarray:
+    """Undo MediaPipe's per-axis normalisation of image landmarks.
+
+    x is divided by the image width and y by the height, so in normalised
+    units a hand on a 640x480 frame is squashed sideways by 0.75; z uses
+    roughly the scale of x. Angles are only meaningful in uniform units.
+    """
+    w, h = image_size
+    return np.asarray(kp, dtype=float) * np.array([w, h, w], dtype=float)
+
+
 def pose_features(kp: np.ndarray) -> dict[str, float]:
     """Map (21, 3) keypoints to named, frame-invariant pose features."""
     kp = np.asarray(kp, dtype=float)

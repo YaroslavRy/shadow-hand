@@ -23,10 +23,14 @@ import numpy as np
 from mujoco import viewer
 
 from . import tracking
-from .calibration import ProportionalCalibrator, shadow_hand
+from .calibration import CONTROLLERS, mediapipe_to_pixels, shadow_hand
+from .calibration.monitor import CalibrationMonitor
+from .calibration.panel import calibration_panel_process, forward_key
+from .calibration.twin import UncalibratedTwin
 from .logging_setup import configure_logging
 from .mano_pipeline import SynergyProjector
-from .model import compute_signals, extract_shadow_hand_targets
+from .model import blocked_directions, compute_signals, extract_shadow_hand_targets
+from .scene import Props
 from .sensors import (
     SignalHistory,
     build_dashboard_state,
@@ -51,6 +55,9 @@ log = logging.getLogger("shadow_hand.main")
 # top left, diagnostics panel to its right.
 PREVIEW_WINDOW_POS = (0, 40)
 PANEL_WINDOW_POS = (660, 40)
+CALIBRATION_WINDOW_POS = (0, 560)
+PHYSICS_STEPS_PER_FRAME = 16
+CALIBRATION_PANEL_EVERY_N = 3
 
 
 def smooth_targets(new_targets, prev_targets, factor):
@@ -61,8 +68,11 @@ def smooth_targets(new_targets, prev_targets, factor):
     return smoothed
 
 
-def cv2_viewer_process(q):
-    """Subprocess that owns the OpenCV preview window. macOS-safe."""
+def cv2_viewer_process(q, commands=None):
+    """Subprocess that owns the OpenCV preview window. macOS-safe.
+
+    Key presses (B ball, P pause, R reset calibration) go to `commands`.
+    """
     # The subprocess is a fresh Python process - configure its own logging.
     sub_log = logging.getLogger("shadow_hand.cv2")
     logging.basicConfig(
@@ -102,7 +112,7 @@ def cv2_viewer_process(q):
                 cv2.waitKey(1)
             except Exception:
                 sub_log.exception("error in cv2 viewer loop")
-            cv2.waitKey(1)
+            forward_key(cv2.waitKey(1), commands)
     except KeyboardInterrupt:
         sub_log.info("KeyboardInterrupt -> exiting cv2 subprocess")
     finally:
@@ -238,8 +248,16 @@ def parse_args():
     )
     p.add_argument(
         "--self-calibrate",
+        nargs="?",
+        const="spring",
+        choices=sorted(CONTROLLERS),
+        help="Tune retargeting online from the human-vs-robot pose loss (experimental); "
+        "optional controller name, default spring",
+    )
+    p.add_argument(
+        "--no-ball",
         action="store_true",
-        help="Tune retargeting online from the human-vs-robot pose loss (experimental)",
+        help="Start with the tactile ball off (toggle live with B in the preview window)",
     )
     return p.parse_args()
 
@@ -272,10 +290,13 @@ def main():
     # CV2 preview subprocess (optional)
     cv2_proc = None
     cv2_queue = None
+    mproc.set_start_method("spawn", force=True)
+    # Key presses in our own windows come back here (the MuJoCo viewer already
+    # uses most letters as shortcuts).
+    commands = mproc.Queue(maxsize=16)
     if not args.no_cv2:
-        mproc.set_start_method("spawn", force=True)
         cv2_queue = mproc.Queue(maxsize=3)
-        cv2_proc = mproc.Process(target=cv2_viewer_process, args=(cv2_queue,))
+        cv2_proc = mproc.Process(target=cv2_viewer_process, args=(cv2_queue, commands))
         cv2_proc.start()
         log.info("cv2 preview subprocess started (pid=%d)", cv2_proc.pid)
 
@@ -287,6 +308,17 @@ def main():
         sensor_proc = mproc.Process(target=sensor_panel_process, args=(sensor_queue,))
         sensor_proc.start()
         log.info("sensor diagnostics subprocess started (pid=%d)", sensor_proc.pid)
+
+    calib_proc = None
+    calib_queue = None
+    if args.self_calibrate:
+        calib_queue = mproc.Queue(maxsize=1)
+        calib_proc = mproc.Process(
+            target=calibration_panel_process,
+            args=(calib_queue, commands, CALIBRATION_WINDOW_POS),
+        )
+        calib_proc.start()
+        log.info("calibration panel subprocess started (pid=%d)", calib_proc.pid)
 
     tracking.init_camera()
     tracker = tracking.FrameTracker()
@@ -326,11 +358,20 @@ def main():
     # each frame and tune the retargeting signals. See docs/SELF_CALIBRATION.md.
     calibrator = None
     robot_hand = None
+    twin = None
+    monitor = None
     if args.self_calibrate:
         robot_hand = shadow_hand(model)
-        calibrator = ProportionalCalibrator()
+        calibrator = CONTROLLERS[args.self_calibrate]()
+        # An invisible uncalibrated copy of the robot, for an honest baseline.
+        twin = UncalibratedTwin(model, shadow_hand)
+        monitor = CalibrationMonitor(controller=args.self_calibrate)
         log.info("self-calibration on: %s, %s", robot_hand.name, type(calibrator).__name__)
     last_calib_step = None
+
+    props = Props(model)
+    props.set_enabled(not args.no_ball)
+    log.info("tactile ball %s (B toggles)", "on" if props.enabled else "off")
 
     # CSV recording
     csv_file = None
@@ -401,6 +442,10 @@ def main():
                     )
                     cv2_proc = None
                     shutdown.set()
+                if calib_proc is not None and not calib_proc.is_alive():
+                    log.warning("calibration panel exited (exit=%s)", calib_proc.exitcode)
+                    calib_proc = None
+                    calib_queue = None
                 if sensor_proc is not None and not sensor_proc.is_alive():
                     log.warning(
                         "sensor diagnostics subprocess died (exit=%s); shutting down",
@@ -408,6 +453,22 @@ def main():
                     )
                     sensor_proc = None
                     shutdown.set()
+
+                # ---- Key commands from our windows ----
+                while True:
+                    try:
+                        command = commands.get_nowait()
+                    except python_queue.Empty:
+                        break
+                    if command == "toggle_ball":
+                        log.info("tactile ball %s", "on" if props.toggle() else "off")
+                    elif command == "toggle_pause" and calibrator is not None:
+                        calibrator.paused = not calibrator.paused
+                        log.info("self-calibration %s", "paused" if calibrator.paused else "resumed")
+                    elif command == "reset_calibration" and calibrator is not None:
+                        calibrator.reset()
+                        monitor.reset()
+                        log.info("self-calibration reset to defaults")
 
                 # ---- Sliders ----
                 t0 = perf()
@@ -471,8 +532,11 @@ def main():
                     last_frame, last_keypoints, last_handedness = fresh
                     fresh_frames_since_report += 1
                     if last_keypoints is not None:
-                        hand_label = last_handedness or "unknown"
-                        last_tracking_status = f"hand ready ({hand_label})"
+                        last_tracking_status = f"hand ready ({last_handedness})"
+                    elif last_handedness is not None:
+                        # Only a non-control hand in view: hold the pose and
+                        # do not calibrate (see tracking.CONTROL_HAND).
+                        last_tracking_status = f"{last_handedness} hand ignored · holding pose"
                     else:
                         last_tracking_status = "camera live · no hand detected"
                 elif last_frame is None:
@@ -487,9 +551,23 @@ def main():
                     if calibrator is not None:
                         # The robot pose read here is the result of the
                         # previous targets: the loss lags one frame plus
-                        # smoothing, which the small learning rates absorb.
-                        last_calib_step = calibrator.step(
-                            keypoints, robot_hand.keypoints(data), compute_signals(keypoints)
+                        # smoothing; the calibrator waits for both hands to
+                        # hold still before it learns.
+                        image_size = (
+                            (frame.shape[1], frame.shape[0]) if frame is not None else (640, 480)
+                        )
+                        raw_signals = compute_signals(keypoints)
+                        human_px = mediapipe_to_pixels(keypoints, image_size)
+                        robot_kp = robot_hand.keypoints(data)
+                        blocked = blocked_directions(calibrator.params.apply(raw_signals), scales)
+                        last_calib_step = calibrator.step(human_px, robot_kp, raw_signals, blocked)
+                        monitor.record(
+                            last_calib_step, human_px, robot_kp, blocked, twin.keypoints()
+                        )
+                        twin.step(
+                            extract_shadow_hand_targets(keypoints, scales=scales),
+                            live_smoothing,
+                            PHYSICS_STEPS_PER_FRAME,
                         )
                     raw_targets = extract_shadow_hand_targets(
                         keypoints,
@@ -546,6 +624,19 @@ def main():
                     last_target_mean = 0.0
                     last_smoothed_targets = {name: 0.0 for name in ACTUATOR_MAP}
 
+                # ---- Calibration panel (throttled) ----
+                if calib_queue is not None and frame_idx % CALIBRATION_PANEL_EVERY_N == 0:
+                    snap = monitor.snapshot(
+                        calibrator,
+                        hand_seen=keypoints is not None,
+                        ball=props.enabled,
+                        wrong_hand=keypoints is None and last_handedness is not None,
+                    )
+                    try:
+                        calib_queue.put_nowait(snap)
+                    except python_queue.Full:
+                        pass
+
                 # ---- CV2 frame send (forward whatever frame we have) ----
                 if cv2_queue is not None and frame is not None:
                     try:
@@ -555,8 +646,7 @@ def main():
 
                 # ---- Physics ----
                 t0 = perf()
-                steps_per_frame = 16
-                for _ in range(steps_per_frame):
+                for _ in range(PHYSICS_STEPS_PER_FRAME):
                     mujoco.mj_step(model, data)
                 stage_ns["mj_step"] += perf() - t0
 
@@ -654,6 +744,16 @@ def main():
                     log.warning("sensor diagnostics subprocess still alive; sending SIGKILL")
                     sensor_proc.kill()
                     sensor_proc.join(timeout=1.0)
+
+            if calib_proc is not None and calib_proc.is_alive():
+                try:
+                    calib_queue.put_nowait(None)
+                except Exception:
+                    pass
+                calib_proc.join(timeout=1.0)
+                if calib_proc.is_alive():
+                    calib_proc.terminate()
+                    calib_proc.join(timeout=1.0)
 
             try:
                 tracker.stop()

@@ -134,3 +134,27 @@ def extract_shadow_hand_targets(keypoints, scales=None, calibration=None):
         v = signals[cfg["signal"]] * cfg["gain"] * scale + cfg["offset"]
         targets[actuator] = float(np.clip(v, *cfg["clip"]))
     return targets
+
+
+def blocked_directions(signals, scales=None):
+    """Which way each signal can no longer move the robot (anti-windup).
+
+    Returns {signal: +1 or -1} for signals whose actuators are *all* pinned at a
+    joint limit: +1 means raising the signal changes nothing, -1 lowering it.
+    `signals` should be the calibrated signals actually sent to the map.
+    """
+    scales = scales or {}
+    per_signal = {}
+    for cfg in ACTUATOR_MAP.values():
+        sig = cfg["signal"]
+        k = cfg["gain"] * scales.get(SIGNAL_GROUPS.get(sig), 1.0)
+        v = signals.get(sig, 0.0) * k + cfg["offset"]
+        lo, hi = cfg["clip"]
+        if v >= hi:
+            d = 1 if k > 0 else -1
+        elif v <= lo:
+            d = -1 if k > 0 else 1
+        else:
+            d = 0
+        per_signal.setdefault(sig, set()).add(d)
+    return {sig: ds.pop() for sig, ds in per_signal.items() if len(ds) == 1 and 0 not in ds}
