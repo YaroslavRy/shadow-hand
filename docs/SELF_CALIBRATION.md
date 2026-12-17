@@ -4,6 +4,9 @@ Goal: the retargeting tunes itself by watching how well the robot hand
 reproduces the human hand, so it works for any person, camera and, later,
 any robot hand.
 
+To see it next to the robot and the tactile dashboard, look at the [demo GIF](images/demo.gif),
+or render the full video with `uv run python -m shadow_hand.media`.
+
 ![Self-calibration panel replaying a recorded right-hand session](images/self-calibration-panel.gif)
 
 *The calibration panel replaying a recorded right-hand session (690 frames,

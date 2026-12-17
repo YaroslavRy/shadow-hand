@@ -18,6 +18,10 @@ suggested_hardware: cpu-basic
 
 ![Shadow Hand teleoperation workbench](assets/screen3.png)
 
+![The robot follows a recorded hand session, touches the ball, and the tactile and calibration dashboards update](docs/images/demo.gif)
+
+*A recorded hand session replayed through the full pipeline: MuJoCo robot (left), tactile dashboard (top right), self-calibration panel (bottom right).*
+
 ## Abstract
 
 This project is a research PoC for vision-driven teleoperation of the MuJoCo Menagerie Shadow Hand, with the longer-term goal of building a richer bio-inspired robotics stack around it.
@@ -192,6 +196,18 @@ hand in view is shown greyed out and ignored.
 
 Self-calibration (the robot tunes its own retargeting from the pose error) is
 described, with diagrams and results, in [docs/SELF_CALIBRATION.md](docs/SELF_CALIBRATION.md).
+
+### Demo video and stills
+
+```bash
+uv run python -m shadow_hand.media            # -> build/media/
+```
+
+Replays `data/hand_log.csv` (a session logged by the app) through the same
+pipeline, with the tactile ball on, and renders the robot offscreen next to
+the tactile and calibration dashboards. It writes a 1080p MP4, a looping GIF
+and PNG stills at the moment of strongest contact. No camera or windows are
+needed.
 
 The native app is the main research path.
 
