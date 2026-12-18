@@ -3,8 +3,9 @@
 Updated 2026-12-18.
 
 ## Now
-- Nothing running in the background; preview server stopped.
-- Just finished: the **how-it-works explainer**:
+- Running: local preview server `python3 -m http.server 8765` in `~/Documents/Projects/MyGithubIO/site-shadow-hand` (stop: `pkill -f "http.server 8765"`).
+- **In progress (2026-12-18):** the user's YouTube video https://youtu.be/Va3_z57CZOg (live prototype) is embedded as the opening of the site project page (`projects/shadow-hand/index.html`, `youtube-nocookie` iframe above the replay MP4). Committed locally on site branch `shadow-hand-project`, **not pushed**: waiting for the user's yes.
+- Done earlier: the **how-it-works explainer**:
   - Site page `projects/shadow-hand/how-it-works.html`, linked from the project page.
   - Repo doc `docs/HOW_IT_WORKS.md`, with 8 SVGs in `docs/images/how-it-works/`, exported by `scripts/export_how_it_works_svgs.py`.
   - Pushed 2026-12-18: repo `41bfaf4` → PR #6; site `86d3330` → site `main` (live).
@@ -15,7 +16,7 @@ camera → MediaPipe 21 pts → 13 signals → clip(g·s+b) → EMA → MuJoCo 2
 ```
 
 ## Next
-1. Confirm https://yaroslavry.github.io/projects/shadow-hand/how-it-works.html is live (Pages build takes about 1 min).
+1. On the user's yes: in `../MyGithubIO/site-shadow-hand`, `git fetch origin` (merge `origin/main` if it moved), then `git push origin shadow-hand-project && git push origin HEAD:main`; check the page after about 1 min; stop the preview server.
 2. After the user's live test of `uv run mjpython -m shadow_hand.main --self-calibrate`, and their go-ahead, merge PR #6. Merging auto-deploys the README and demo GIF to the HF Space.
 3. Optional ideas the user hasn't chosen:
    - Joint-axis arrows on the skeleton diagram.
@@ -31,10 +32,12 @@ camera → MediaPipe 21 pts → 13 signals → clip(g·s+b) → EMA → MuJoCo 2
    - A small learned optimizer.
 
 ## Waiting for the user
+- **Push approval** for the YouTube embed on the site project page (asked 2026-12-18).
+- **README thumbnail** linking the YouTube video? Offered, not answered.
 - **Unpause the HF Space.** It is still PAUSED as of 2026-12-18, and only the owner can unpause it.
 - **Live camera test of self-calibration**, then a merge decision for PR #6.
 - **Site cards:** Light & Form looks like a duplicate of FLAME Head (both show a head; Light & Form has only a gradient preview). The user should choose between a real thumbnail and merging the two cards.
-- **LinkedIn:** the user posts it. The draft text is in the chat of 2026-12-16. Attach the MP4 and, ideally, their own 10–15 s screen recording of the live app.
+- **LinkedIn:** the user posts it. The draft text is in `build/media/linkedin-post.md` (gitignored, next to the MP4). Attach the MP4 and, ideally, their own 10–15 s screen recording of the live app.
 - **Old merged branches** (`chore/*`, `ci/*`, `feat/dashboard-redesign`): delete or keep? Not decided.
 
 ## Results
@@ -60,4 +63,5 @@ camera → MediaPipe 21 pts → 13 signals → clip(g·s+b) → EMA → MuJoCo 2
 - Repo: https://github.com/YaroslavRy/shadow-hand. PR #6, "Add a self-calibration loop with a live panel", is open and CLEAN.
 - HF Space: https://huggingface.co/spaces/ErickCrick/ShadowHandTeleop (PAUSED; last deploy was Space commit `6fdd58b`, main after PR #5).
 - Site project page (live): https://yaroslavry.github.io/projects/shadow-hand/ .
+- Live prototype video (YouTube): https://youtu.be/Va3_z57CZOg
 - Explainer (live, site `main` = `86d3330`): https://yaroslavry.github.io/projects/shadow-hand/how-it-works.html
