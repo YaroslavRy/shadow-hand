@@ -194,6 +194,10 @@ uv run mjpython -m shadow_hand.main --self-calibrate   # experimental: calibrati
 Only your **right** hand drives the robot (it is a right Shadow Hand); a left
 hand in view is shown greyed out and ignored.
 
+How a hand pose becomes joint angles, torques and touch forces (geometry,
+signal map, servo physics) is shown in seven diagrams in
+[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+
 Self-calibration (the robot tunes its own retargeting from the pose error) is
 described, with diagrams and results, in [docs/SELF_CALIBRATION.md](docs/SELF_CALIBRATION.md).
 

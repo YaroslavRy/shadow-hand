@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300">
+<style>
+svg text { font-family: 'JetBrains Mono', monospace; font-size: 12px; fill: #BAA2B7; }
+svg .t { fill: #EDE3EC; }
+svg .h { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; fill: #EDE3EC; }
+svg .a { fill: #C24B86; }
+svg .f { fill: #9C8BB5; font-size: 11px; }
+svg .box { fill: #33204A; stroke: #5E2D6B; stroke-width: 1.5; }
+svg .boxa { fill: #3D1F45; stroke: #C24B86; stroke-width: 1.5; }
+svg .ln { stroke: #8676A0; stroke-width: 1.5; fill: none; }
+svg .lna { stroke: #C24B86; stroke-width: 2; fill: none; }
+svg .hum { stroke: #EDE3EC; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+svg .rob { stroke: #C24B86; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+svg .grid { stroke: #3D2752; stroke-width: 1; }
+svg .dash { stroke-dasharray: 5 4; }
+</style>
+<rect width="100%" height="100%" fill="#241531"/>
+
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8676A0"></path></marker>
+    <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C24B86"></path></marker></defs>
+    <g>
+      <rect class="box" x="10" y="60" width="130" height="80" rx="3"></rect><text class="h" x="22" y="88">Camera</text><text x="22" y="110">640×480, 30 fps</text><text x="22" y="128">mirrored</text>
+      <rect class="box" x="170" y="60" width="140" height="80" rx="3"></rect><text class="h" x="182" y="88">MediaPipe</text><text x="182" y="110">21 points (x,y,z)</text><text x="182" y="128">right hand only</text>
+      <rect class="box" x="340" y="60" width="140" height="80" rx="3"></rect><text class="h" x="352" y="88">Signals</text><text x="352" y="110">13 numbers</text><text x="352" y="128">curl·spread·thumb</text>
+      <rect class="box" x="510" y="60" width="150" height="80" rx="3"></rect><text class="h" x="522" y="88">Actuator map</text><text x="522" y="110">clip(g·s + b)</text><text x="522" y="128">→ 20 targets (rad)</text>
+      <rect class="box" x="690" y="60" width="140" height="80" rx="3"></rect><text class="h" x="702" y="88">Smoothing</text><text x="702" y="110">EMA, α = 0.1</text><text x="702" y="128">once per frame</text>
+      <rect class="boxa" x="860" y="40" width="130" height="120" rx="3"></rect><text class="h" x="872" y="68">MuJoCo</text><text x="872" y="90">20 servos</text><text x="872" y="108">24 joints</text><text x="872" y="126">16 × 2 ms</text><text x="872" y="144">per frame</text>
+      <path class="ln" d="M140 100H168" marker-end="url(#ar)"></path><path class="ln" d="M310 100H338" marker-end="url(#ar)"></path><path class="ln" d="M480 100H508" marker-end="url(#ar)"></path><path class="ln" d="M660 100H688" marker-end="url(#ar)"></path><path class="ln" d="M830 100H858" marker-end="url(#ar)"></path>
+      <rect class="box" x="860" y="210" width="130" height="70" rx="3"></rect><text class="h" x="872" y="236">Touch</text><text x="872" y="258">13 sensors (N)</text>
+      <path class="ln" d="M925 160V208" marker-end="url(#ar)"></path>
+      <rect class="box" x="690" y="210" width="140" height="70" rx="3"></rect><text class="h" x="702" y="236">Dashboard</text><text x="702" y="258">tactile panel</text>
+      <path class="ln" d="M860 245H832" marker-end="url(#ar)"></path>
+      <path class="lna dash" d="M925 40V18H415V58" marker-end="url(#ara)"></path><text class="a" x="520" y="14">self-calibration: robot pose → loss → gain/bias per signal</text>
+      <text class="f" x="22" y="180">pixels</text><text class="f" x="182" y="180">points</text><text class="f" x="352" y="180">unitless 0…1, radians</text><text class="f" x="522" y="180">joint angles (rad)</text><text class="f" x="702" y="180">joint angles (rad)</text>
+    </g>
+  
+</svg>
