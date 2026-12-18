@@ -45,7 +45,9 @@ hand size or distance from the camera.
 curl = clip( 2 · (1 − |tip − mcp| / (|pip − mcp| + |dip − pip| + |tip − dip|)), 0, 1 )
 ```
 
-![Curl on a straight, half-bent and fully bent finger](images/how-it-works/03-curl.svg)
+![A half-bent finger with its chord, the curl arithmetic, curl over the whole bend, and the robot finger it commands](images/how-it-works/03-curl.svg)
+
+On the [site version](https://yaroslavry.github.io/projects/shadow-hand/how-it-works.html#s3) this figure is interactive: drag the three joints and watch every number change.
 
 One curl value drives two motors per finger:
 - J3 = 1.57·curl, which covers 0 to 90°
