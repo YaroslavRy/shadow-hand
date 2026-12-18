@@ -4,8 +4,9 @@ Updated 2026-12-18.
 
 ## Now
 - Running: local preview server `python3 -m http.server 8765` in `~/Documents/Projects/MyGithubIO/site-shadow-hand` (stop: `pkill -f "http.server 8765"`).
-- **Live (2026-12-18):** the user's YouTube video https://youtu.be/Va3_z57CZOg opens the site project page (site `main` = `069df21`).
-- **Committed locally, not pushed (2026-12-18):** site `shadow-hand-project`: button icons and a sticky side ToC on both Shadow Hand pages. Repo `feat/self-calibration`: README thumbnail `docs/images/youtube-prototype.jpg` linking the video.
+- **Live (2026-12-18):** the user's YouTube video https://youtu.be/Va3_z57CZOg opens the site project page .
+- **Pushed 2026-12-18:** site `8f6fe11` (icons + sticky ToC on both pages, live); repo `80a7740` (README YouTube thumbnail, PR #6).
+- **Committed locally, NOT pushed (2026-12-18):** interactive curl figure (section 03: MCP/PIP/DIP sliders, presets straight/half/fist/hook, live arithmetic, curl-vs-bend curve, robot finger J3/J0). Site `4e0e985` on `shadow-hand-project`; repo `2055eec` (re-exported `03-curl.svg`, doc alt text). Preview: http://localhost:8765/projects/shadow-hand/how-it-works.html#s3
 - Done earlier: the **how-it-works explainer**:
   - Site page `projects/shadow-hand/how-it-works.html`, linked from the project page.
   - Repo doc `docs/HOW_IT_WORKS.md`, with 8 SVGs in `docs/images/how-it-works/`, exported by `scripts/export_how_it_works_svgs.py`.
@@ -33,7 +34,8 @@ camera → MediaPipe 21 pts → 13 signals → clip(g·s+b) → EMA → MuJoCo 2
    - A small learned optimizer.
 
 ## Waiting for the user
-- **Push approval** for the icons + ToC (site `main`) and the README thumbnail (PR #6), asked 2026-12-18.
+- **Push approval** for the interactive curl figure: site `main` and PR #6 (asked 2026-12-18).
+- More interactive figures? (spread, thumb, servo step response): offered, not chosen.
 - **Unpause the HF Space.** It is still PAUSED as of 2026-12-18, and only the owner can unpause it.
 - **Live camera test of self-calibration**, then a merge decision for PR #6.
 - **Site cards:** Light & Form looks like a duplicate of FLAME Head (both show a head; Light & Form has only a gradient preview). The user should choose between a real thumbnail and merging the two cards.
@@ -64,4 +66,4 @@ camera → MediaPipe 21 pts → 13 signals → clip(g·s+b) → EMA → MuJoCo 2
 - HF Space: https://huggingface.co/spaces/ErickCrick/ShadowHandTeleop (PAUSED; last deploy was Space commit `6fdd58b`, main after PR #5).
 - Site project page (live): https://yaroslavry.github.io/projects/shadow-hand/ .
 - Live prototype video (YouTube): https://youtu.be/Va3_z57CZOg
-- Explainer (live, site `main` = `86d3330`): https://yaroslavry.github.io/projects/shadow-hand/how-it-works.html
+- Explainer (live; site `main` = `8f6fe11`): https://yaroslavry.github.io/projects/shadow-hand/how-it-works.html
