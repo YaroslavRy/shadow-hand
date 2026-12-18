@@ -4,7 +4,8 @@ Updated 2026-12-18.
 
 ## Now
 - Running: local preview server `python3 -m http.server 8765` in `~/Documents/Projects/MyGithubIO/site-shadow-hand` (stop: `pkill -f "http.server 8765"`).
-- **In progress (2026-12-18):** the user's YouTube video https://youtu.be/Va3_z57CZOg (live prototype) is embedded as the opening of the site project page (`projects/shadow-hand/index.html`, `youtube-nocookie` iframe above the replay MP4). Committed locally on site branch `shadow-hand-project`, **not pushed**: waiting for the user's yes.
+- **Live (2026-12-18):** the user's YouTube video https://youtu.be/Va3_z57CZOg opens the site project page (site `main` = `069df21`).
+- **Committed locally, not pushed (2026-12-18):** site `shadow-hand-project`: button icons and a sticky side ToC on both Shadow Hand pages. Repo `feat/self-calibration`: README thumbnail `docs/images/youtube-prototype.jpg` linking the video.
 - Done earlier: the **how-it-works explainer**:
   - Site page `projects/shadow-hand/how-it-works.html`, linked from the project page.
   - Repo doc `docs/HOW_IT_WORKS.md`, with 8 SVGs in `docs/images/how-it-works/`, exported by `scripts/export_how_it_works_svgs.py`.
@@ -32,8 +33,7 @@ camera → MediaPipe 21 pts → 13 signals → clip(g·s+b) → EMA → MuJoCo 2
    - A small learned optimizer.
 
 ## Waiting for the user
-- **Push approval** for the YouTube embed on the site project page (asked 2026-12-18).
-- **README thumbnail** linking the YouTube video? Offered, not answered.
+- **Push approval** for the icons + ToC (site `main`) and the README thumbnail (PR #6), asked 2026-12-18.
 - **Unpause the HF Space.** It is still PAUSED as of 2026-12-18, and only the owner can unpause it.
 - **Live camera test of self-calibration**, then a merge decision for PR #6.
 - **Site cards:** Light & Form looks like a duplicate of FLAME Head (both show a head; Light & Form has only a gradient preview). The user should choose between a real thumbnail and merging the two cards.

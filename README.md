@@ -16,6 +16,10 @@ suggested_hardware: cpu-basic
 [![MediaPipe](https://img.shields.io/badge/vision-MediaPipe-0097A7)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
 [![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg)](https://huggingface.co/spaces/ErickCrick/ShadowHandTeleop)
 
+[![Watch the live prototype on YouTube: webcam hand tracking drives the simulated Shadow Hand](docs/images/youtube-prototype.jpg)](https://youtu.be/Va3_z57CZOg)
+
+*▶ The live prototype on YouTube: webcam hand tracking driving the simulated hand. Write-up with diagrams: [yaroslavry.github.io/projects/shadow-hand](https://yaroslavry.github.io/projects/shadow-hand/).*
+
 ![Shadow Hand teleoperation workbench](assets/screen3.png)
 
 ![The robot follows a recorded hand session, touches the ball, and the tactile and calibration dashboards update](docs/images/demo.gif)
