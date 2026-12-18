@@ -16,7 +16,15 @@ suggested_hardware: cpu-basic
 [![MediaPipe](https://img.shields.io/badge/vision-MediaPipe-0097A7)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
 [![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg)](https://huggingface.co/spaces/ErickCrick/ShadowHandTeleop)
 
+[![Watch the live prototype on YouTube: webcam hand tracking drives the simulated Shadow Hand](docs/images/youtube-prototype.jpg)](https://youtu.be/Va3_z57CZOg)
+
+*▶ The live prototype on YouTube: webcam hand tracking driving the simulated hand. Write-up with diagrams: [yaroslavry.github.io/projects/shadow-hand](https://yaroslavry.github.io/projects/shadow-hand/).*
+
 ![Shadow Hand teleoperation workbench](assets/screen3.png)
+
+![The robot follows a recorded hand session, touches the ball, and the tactile and calibration dashboards update](docs/images/demo.gif)
+
+*A recorded hand session replayed through the full pipeline: MuJoCo robot (left), tactile dashboard (top right), self-calibration panel (bottom right).*
 
 ## Abstract
 
@@ -164,7 +172,7 @@ This is still an experimental first step. The tactile system is intended as a ba
 - [x] Per-frame landmark / actuator CSV logging
 - [x] Browser-side MuJoCo-WASM renderer
 - [x] Tactile/contact sensors in the native path
-- [ ] Self-calibration layer
+- [~] Self-calibration layer (first loop, [docs](docs/SELF_CALIBRATION.md))
 - [ ] Sensor fusion layer
 - [ ] Action-model interface
 - [ ] RL training loop
@@ -183,7 +191,31 @@ Useful variants:
 ```bash
 uv run mjpython -m shadow_hand.main --no-cv2
 uv run mjpython -m shadow_hand.main --no-sensor-panel
+uv run mjpython -m shadow_hand.main --no-ball          # start without the tactile ball (B toggles it)
+uv run mjpython -m shadow_hand.main --self-calibrate   # experimental: calibration panel, ball off
 ```
+
+Only your **right** hand drives the robot (it is a right Shadow Hand); a left
+hand in view is shown greyed out and ignored.
+
+How a hand pose becomes joint angles, torques and touch forces (geometry,
+signal map, servo physics) is shown in seven diagrams in
+[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+
+Self-calibration (the robot tunes its own retargeting from the pose error) is
+described, with diagrams and results, in [docs/SELF_CALIBRATION.md](docs/SELF_CALIBRATION.md).
+
+### Demo video and stills
+
+```bash
+uv run python -m shadow_hand.media            # -> build/media/
+```
+
+Replays `data/hand_log.csv` (a session logged by the app) through the same
+pipeline, with the tactile ball on, and renders the robot offscreen next to
+the tactile and calibration dashboards. It writes a 1080p MP4, a looping GIF
+and PNG stills at the moment of strongest contact. No camera or windows are
+needed.
 
 The native app is the main research path.
 

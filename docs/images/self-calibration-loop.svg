@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" width="900" height="430" role="img" aria-labelledby="t d">
+  <title id="t">Self-calibration loop</title>
+  <desc id="d">Camera frames go through MediaPipe and retargeting to the robot hand. Human and robot poses become the same features, their difference is the loss, and a spring–damper controller tunes the retargeting gains and biases. Joints at their limits tell the controller to stop pushing.</desc>
+  <style>
+    .bg { fill: #241531; }
+    .box { fill: #2B1A3B; stroke: #5E2D6B; stroke-width: 1.5; }
+    .calib { fill: #33204A; stroke: #C24B86; stroke-width: 1.5; }
+    .t { font: 600 14px Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #EDE3EC; }
+    .s { font: 11px "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; fill: #BAA2B7; }
+    .k { font: 500 10px "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; fill: #9C8BB5; letter-spacing: 1.4px; }
+    .edge { fill: none; stroke: #8676A0; stroke-width: 1.5; }
+    .hot { fill: none; stroke: #C24B86; stroke-width: 2; }
+    .dash { fill: none; stroke: #9C8BB5; stroke-width: 1.5; stroke-dasharray: 5 5; }
+    .dot { fill: #EC9CC0; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#8676A0"/>
+    </marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#C24B86"/>
+    </marker>
+    <path id="p1" d="M190,80 H222"/>
+    <path id="p2" d="M380,80 H442"/>
+    <path id="p3" d="M600,80 H682"/>
+    <path id="p4" d="M300,108 V300"/>
+    <path id="p5" d="M760,108 V300"/>
+    <path id="p6" d="M380,330 H484"/>
+    <path id="p7" d="M680,330 H556"/>
+    <path id="p8" d="M520,294 V236"/>
+    <path id="p9" d="M520,176 V110"/>
+  </defs>
+
+  <rect class="bg" width="900" height="430" rx="6"/>
+  <text class="k" x="30" y="30">SELF-CALIBRATION LOOP</text>
+
+  <!-- edges -->
+  <use href="#p1" class="edge" marker-end="url(#a)"/>
+  <use href="#p2" class="edge" marker-end="url(#a)"/>
+  <use href="#p3" class="edge" marker-end="url(#a)"/>
+  <use href="#p4" class="edge" marker-end="url(#a)"/>
+  <use href="#p5" class="edge" marker-end="url(#a)"/>
+  <use href="#p6" class="hot" marker-end="url(#ah)"/>
+  <use href="#p7" class="hot" marker-end="url(#ah)"/>
+  <use href="#p8" class="hot" marker-end="url(#ah)"/>
+  <use href="#p9" class="hot" marker-end="url(#ah)"/>
+  <path class="dash" d="M712,108 C712,190 660,205 606,205" marker-end="url(#a)"/>
+  <text class="s" x="772" y="196">joints at limit</text>
+  <text class="s" x="772" y="210">(anti-windup)</text>
+
+  <!-- live path -->
+  <rect class="box" x="30" y="52" width="160" height="56" rx="3"/>
+  <text class="t" x="46" y="77">Camera</text>
+  <text class="s" x="46" y="95">frames, 30 Hz</text>
+
+  <rect class="box" x="220" y="52" width="160" height="56" rx="3"/>
+  <text class="t" x="236" y="77">MediaPipe</text>
+  <text class="s" x="236" y="95">21 hand keypoints</text>
+
+  <rect class="calib" x="440" y="52" width="160" height="56" rx="3"/>
+  <text class="t" x="456" y="77">Retargeting</text>
+  <text class="s" x="456" y="95">gain · signal + bias</text>
+
+  <rect class="box" x="680" y="52" width="160" height="56" rx="3"/>
+  <text class="t" x="696" y="77">Robot hand</text>
+  <text class="s" x="696" y="95">MuJoCo, 20 actuators</text>
+
+  <!-- comparison -->
+  <rect class="calib" x="220" y="302" width="160" height="56" rx="3"/>
+  <text class="t" x="236" y="327">Your pose</text>
+  <text class="s" x="236" y="345">→ features</text>
+
+  <rect class="calib" x="680" y="302" width="160" height="56" rx="3"/>
+  <text class="t" x="696" y="327">Robot pose</text>
+  <text class="s" x="696" y="345">adapter → features</text>
+
+  <circle class="calib" cx="520" cy="330" r="34">
+    <animate attributeName="r" values="32;36;32" dur="1.6s" repeatCount="indefinite"/>
+  </circle>
+  <text class="t" x="520" y="335" text-anchor="middle">LOSS</text>
+
+  <!-- controller with a breathing spring -->
+  <rect class="calib" x="440" y="176" width="166" height="58" rx="3"/>
+  <text class="t" x="456" y="198">Controller</text>
+  <text class="s" x="456" y="218">spring–damper</text>
+  <g transform="translate(578 205)">
+    <polyline points="-14,0 -11,-6 -6,6 -1,-6 4,6 9,-6 12,0 16,0" fill="none" stroke="#C24B86" stroke-width="1.8" stroke-linejoin="round">
+      <animateTransform attributeName="transform" type="scale" values="0.7 1;1.15 1;0.7 1" dur="1.6s" repeatCount="indefinite"/>
+    </polyline>
+  </g>
+
+  <!-- moving data -->
+  <g>
+    <circle class="dot" r="4"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="0.9s" begin="0.3s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="0.9s" begin="0.6s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="1.6s" begin="0.3s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="1.6s" begin="0.9s" repeatCount="indefinite"><mpath href="#p5"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="0.8s" begin="1.9s" repeatCount="indefinite"><mpath href="#p6"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="0.8s" begin="2.1s" repeatCount="indefinite"><mpath href="#p7"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="0.7s" begin="2.6s" repeatCount="indefinite"><mpath href="#p8"/></animateMotion></circle>
+    <circle class="dot" r="4"><animateMotion dur="0.7s" begin="2.9s" repeatCount="indefinite"><mpath href="#p9"/></animateMotion></circle>
+  </g>
+
+  <!-- legend -->
+  <line x1="30" y1="400" x2="52" y2="400" class="edge"/>
+  <text class="s" x="60" y="404">control path</text>
+  <line x1="170" y1="400" x2="192" y2="400" class="hot"/>
+  <text class="s" x="200" y="404">calibration path</text>
+  <line x1="340" y1="400" x2="362" y2="400" class="dash"/>
+  <text class="s" x="370" y="404">limit feedback</text>
+  <rect x="500" y="392" width="18" height="14" rx="2" class="calib"/>
+  <text class="s" x="526" y="404">shadow_hand/calibration</text>
+</svg>
